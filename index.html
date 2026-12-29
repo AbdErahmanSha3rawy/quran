@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مشغل القرآن الكريم</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#000000;--card:#161616;--soft:#242424;--text:#d4af37;--muted:#a89155;--accent:#d4af37;--on-accent:#111111;--glow:#f0d27a;--disc1:#000000;--disc2:#222222;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Tajawal,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;color:var(--text);
+  background:var(--bg);}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+
+.card{border:1px solid var(--soft);width:min(400px,100%);background:var(--card);border-radius:28px;padding:22px;box-shadow:0 25px 60px rgba(0,0,0,.4);animation:rise .6s ease}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+h1{font-family:Amiri,serif;font-size:23px;color:var(--accent)}
+/* الأسطوانة */
+.stage{position:relative;width:180px;height:180px;margin:6px auto 12px}
+.ring{position:absolute;inset:0;border-radius:50%;border:4px solid var(--soft)}
+.disc{position:absolute;inset:12px;border-radius:50%;display:grid;place-items:center;
+  background:repeating-radial-gradient(circle,var(--disc1) 0 3px,var(--disc2) 3px 6px);
+  animation:spin 8s linear infinite;animation-play-state:paused;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.stage.playing .disc{animation-play-state:running}
+.stage.playing .ring{border-color:var(--glow);animation:glow 2s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes glow{50%{box-shadow:0 0 28px var(--glow)}}
+
+.avatar{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;overflow:hidden;background:var(--accent);color:var(--on-accent);font-weight:700;border:2px solid var(--glow)}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar img{object-position:center top}
+.disc .avatar{width:116px;height:116px;font-size:38px}
+
+.now{text-align:center;min-height:62px}
+.now h2{font-family:Amiri,serif;font-size:27px}
+.now p{color:var(--muted);font-size:14px}
+.eq{display:flex;justify-content:center;align-items:flex-end;gap:4px;height:20px;margin:6px 0}
+.eq i{width:4px;height:4px;border-radius:2px;background:var(--accent)}
+.playing-now .eq i{animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2n){animation-delay:.2s!important}
+.eq i:nth-child(3n){animation-delay:.4s!important}
+@keyframes eq{50%{height:20px;background:var(--glow)}}
+
+/* القوائم */
+.picker{position:relative;margin-top:10px}
+.picker-btn{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--soft);text-align:right;transition:transform .2s,box-shadow .2s}
+.picker-btn:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.1)}
+.picker-btn .label{flex:1}
+.picker-btn small,.option small{display:block;color:var(--muted);font-size:12px}
+.arrow{transition:transform .3s}
+.picker.open .arrow{transform:rotate(180deg)}
+.panel{position:absolute;z-index:5;bottom:calc(100% + 6px);right:0;left:0;background:var(--card);border:1px solid var(--soft);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.25);padding:8px;display:none}
+.picker.open .panel{display:block;animation:rise .25s ease}
+.panel input{width:100%;padding:9px 12px;border:1px solid var(--muted);background:var(--soft);border-radius:10px;margin-bottom:6px}
+.list{max-height:260px;overflow-y:auto}
+.option{width:100%;display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;text-align:right}
+.option:hover{background:var(--soft)}
+.option.selected{background:var(--accent);color:var(--on-accent)}
+.option.selected small{color:var(--on-accent)}
+.option.selected .avatar{border-color:var(--on-accent)}
+.num{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:var(--soft);color:var(--accent);font-weight:700;font-size:13px}
+.mini{width:20px;height:20px;border:3px solid var(--muted);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+
+/* التحكم */
+.time{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+.controls{display:flex;justify-content:center;align-items:center;gap:14px;margin:6px 0}
+.ctl{width:44px;height:44px;border-radius:50%;background:var(--soft);color:var(--accent);font-size:19px;border:1px solid var(--accent);transition:transform .15s,background .2s,color .2s}
+.ctl:hover{transform:scale(1.12)}
+.ctl:active,.play:active{transform:scale(.92)}
+.ctl.on{background:var(--accent);color:var(--on-accent)}
+.play{width:66px;height:66px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:25px;box-shadow:0 8px 20px rgba(0,0,0,.25);transition:transform .15s}
+.play:hover{transform:scale(1.08)}
+.extra{display:flex;align-items:center;gap:8px}
+#status{text-align:center;font-size:13px;color:var(--muted);min-height:20px;margin-top:6px}
+
+/* تحميل الموقع */
+#splash{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;background:var(--bg);color:var(--text);transition:opacity .5s,visibility .5s}
+#splash .big{width:70px;height:70px;border:6px solid var(--soft);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
+#splash.hide{opacity:0;visibility:hidden}
+@media (prefers-reduced-motion:reduce){.disc,.ring,.eq i,.card{animation:none!important}}
+</style>
+</head>
+<body>
+
+<div id="splash"><div class="big"></div><p>جاري تجهيز المشغل...</p></div>
+
+<main class="card">
+  <header>
+    <h1>استمع للقرآن الكريم</h1>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="ring"></div>
+    <div class="disc"><span class="avatar" id="discAvatar">۞</span></div>
+  </div>
+
+  <div class="now" id="now">
+    <h2 id="surahTitle">...</h2>
+    <p id="reciterTitle"></p>
+    <div class="eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+
+  <div class="picker" id="reciterPicker"></div>
+  <div class="picker" id="surahPicker"></div>
+
+  <div dir="ltr" style="margin-top:14px">
+    <input type="range" id="seek" min="0" max="100" value="0" step="0.1" aria-label="موضع التلاوة">
+    <div class="time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+    <div class="controls">
+      <button class="ctl" id="repeat" title="تكرار السورة">↻</button>
+      <button class="ctl" id="prev" title="السورة السابقة">⏮&#xFE0E;</button>
+      <button class="play" id="playBtn" title="تشغيل / إيقاف">▶&#xFE0E;</button>
+      <button class="ctl" id="next" title="السورة التالية">⏭&#xFE0E;</button>
+      <button class="ctl on" id="auto" title="تشغيل السورة التالية تلقائياً">∞</button>
+    </div>
+    <div class="extra">
+      <span>الصوت</span><input type="range" id="volume" min="0" max="1" step="0.05" value="1" aria-label="الصوت">
+    </div>
+  </div>
+
+  <div id="status" aria-live="polite"></div>
+  <audio id="audioPlayer" preload="auto"></audio>
+</main>
+
+<script>
+/* ===== صور القراء =====
+   اعمل فولدر اسمه images جنب الملف، وحط فيه الصور بالأسماء دي:
+   abdulbaset  sudais  shatri  rifai  husary
+   afasy  minshawi  shuraym  tablawi  (jfif أو jpg أو png)
+   لو الصورة مش موجودة هيظهر أول حرف من اسم القارئ. */
+const RECITERS = {
+  abdulbaset: { name: 'عبد الباسط عبد الصمد' },
+  sudais:     { name: 'عبد الرحمن السديس',    photo: '' },
+  shatri:     { name: 'أبو بكر الشاطري',       photo: '' },
+  rifai:      { name: 'هاني الرفاعي',          photo: '' },
+  husary:     { name: 'محمود خليل الحصري',     photo: '' },
+  afasy:      { name: 'مشاري راشد العفاسي',    photo: '' },
+  minshawi:   { name: 'محمد صديق المنشاوي',    photo: '' },
+  shuraym:    { name: 'سعود الشريم',           photo: '' },
+  tablawi:    { name: 'محمد الطبلاوي',         photo: '' }
+};
+const STYLES = { Murattal: 'مرتل', Mujawwad: 'مجود', Muallim: 'المصحف المعلم' };
+const API = 'https://api.quran.com/api/v4';
+
+const $ = id => document.getElementById(id);
+const audio = $('audioPlayer'), stage = $('stage'), seek = $('seek');
+const state = { reciters: [], chapters: [], reciter: null, chapter: null, loaded: '', request: 0, loading: false, autoNext: true };
+
+// التخزين ممكن يكون مقفول في بعض المتصفحات
+const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+
+async function getJSON(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+
+function toReciter(r) {
+  const flat = r.reciter_name.toLowerCase().replace(/[^a-z]/g, '');
+  const known = Object.keys(RECITERS).find(k => flat.includes(k));
+  const info = known ? RECITERS[known] : {};
+  return {
+    id: r.id,
+    title: info.name || r.translated_name?.name || r.reciter_name,
+    sub: STYLES[r.style] || r.style || 'حفص',
+    photo: known ? `images/${known}` : ''
+  };
+}
+
+function fillAvatar(node, r) {
+  const letter = r.title.charAt(0);
+  node.textContent = r.photo ? '' : letter;
+  if (r.photo) {
+    const img = el('img');
+    const types = ['jfif', 'jpg', 'jpeg', 'png', 'webp'];
+    let t = 0;
+    img.src = `${r.photo}.${types[t]}`;
+    img.alt = r.title;
+    // لو الامتداد مختلف جرّب اللي بعده، ولو مفيش صورة اعرض أول حرف
+    img.onerror = () => {
+      if (++t < types.length) img.src = `${r.photo}.${types[t]}`;
+      else node.textContent = letter;
+    };
+    node.append(img);
+  }
+}
+
+/* ===== قائمة مخصصة فيها بحث ===== */
+function createPicker(root, { placeholder, icon, onSelect }) {
+  const btn = el('button', 'picker-btn'), panel = el('div', 'panel');
+  const search = el('input'), list = el('div', 'list');
+  search.placeholder = 'ابحث...';
+  panel.append(search, list);
+  root.append(btn, panel);
+  let items = [], selected = null;
+
+  const content = (parent, item) => {
+    const label = el('span', 'label', item.title);
+    label.append(el('small', '', item.sub));
+    parent.append(icon(item), label);
+  };
+  const showButton = () => {
+    btn.replaceChildren();
+    content(btn, selected);
+    btn.append(el('span', 'arrow', '▾'));
+  };
+  // توحيد الهمزات والتشكيل عشان البحث يلاقي النتيجة
+  const clean = s => s.replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').toLowerCase();
+
+  const render = () => {
+    const q = clean(search.value.trim());
+    list.replaceChildren(...items
+      .filter(i => clean(`${i.id} ${i.title} ${i.sub}`).includes(q))
+      .map(i => {
+        const option = el('button', 'option' + (i === selected ? ' selected' : ''));
+        content(option, i);
+        option.onclick = () => { api.select(i); root.classList.remove('open'); onSelect(i); };
+        return option;
+      }));
+    if (!list.children.length) list.append(el('p', '', 'مفيش نتائج'));
+  };
+
+  btn.onclick = () => {
+    if (!items.length) return;
+    const open = !root.classList.contains('open');
+    document.querySelectorAll('.picker').forEach(p => p.classList.remove('open'));
+    root.classList.toggle('open', open);
+    if (open) { search.value = ''; render(); list.querySelector('.selected')?.scrollIntoView({ block: 'nearest' }); }
+  };
+  search.oninput = render;
+
+  const api = {
+    loading() { btn.replaceChildren(el('span', 'mini'), el('span', 'label', placeholder)); },
+    setItems(data, current) { items = data; api.select(current); },
+    select(item) { selected = item; showButton(); }
+  };
+  api.loading();
+  return api;
+}
+
+document.addEventListener('click', e => {
+  document.querySelectorAll('.picker').forEach(p => {
+    if (!e.composedPath().includes(p)) p.classList.remove('open');
+  });
+});
+
+const reciterPicker = createPicker($('reciterPicker'), {
+  placeholder: 'جاري تحميل القراء...',
+  icon: r => { const a = el('span', 'avatar'); fillAvatar(a, r); return a; },
+  onSelect: r => chooseReciter(r)
+});
+const surahPicker = createPicker($('surahPicker'), {
+  placeholder: 'جاري تحميل السور...',
+  icon: c => el('span', 'num', c.id),
+  onSelect: c => chooseChapter(c)
+});
+
+function updateInfo() {
+  if (state.chapter) $('surahTitle').textContent = `سورة ${state.chapter.title}`;
+  if (state.reciter) {
+    $('reciterTitle').textContent = `${state.reciter.title} · ${state.reciter.sub}`;
+    fillAvatar($('discAvatar'), state.reciter);
+  }
+}
+
+// لو المستخدم بيسمع أو مستني التحميل، شغّل الاختيار الجديد على طول
+function changeSelection() {
+  const wasActive = state.loading || !audio.paused;
+  state.request++;
+  state.loaded = '';
+  audio.pause();
+  audio.removeAttribute('src');
+  audio.load();
+  setPlaying(false); // load() ممكن يلغي حدث pause
+  setButton(false);
+  setLoading(false);
+  seek.value = 0;
+  $('cur').textContent = $('dur').textContent = '0:00';
+  $('status').textContent = '';
+  updateInfo();
+  if (wasActive) play();
+}
+function chooseReciter(r) { state.reciter = r; save('reciter', r.id); changeSelection(); }
+function chooseChapter(c) { state.chapter = c; save('chapter', c.id); changeSelection(); }
+
+function setLoading(on, message) {
+  state.loading = on;
+  if (message !== undefined) $('status').textContent = message;
+}
+
+function setPlaying(on) {
+  stage.classList.toggle('playing', on);
+  $('now').classList.toggle('playing-now', on);
+}
+const setButton = on => $('playBtn').textContent = on ? '⏸\uFE0E' : '▶\uFE0E';
+
+async function play() {
+  if (!state.reciter || !state.chapter) return;
+  const key = `${state.reciter.id}/${state.chapter.id}`;
+  const request = ++state.request;
+  try {
+    if (state.loaded !== key) {
+      setLoading(true, '⏳ جاري تحميل السورة...');
+      const data = await getJSON(`${API}/chapter_recitations/${key}`);
+      if (request !== state.request) return; // المستخدم غيّر اختياره
+      audio.src = data.audio_file.audio_url;
+      state.loaded = key;
+    }
+    await audio.play();
+  } catch (err) {
+    if (request !== state.request) return;
+    if (err.name === 'NotAllowedError') setLoading(false, 'اضغط ▶ لبدء التشغيل');
+    else { state.loaded = ''; setLoading(false, '⚠ حصل خطأ، اضغط ▶ وحاول تاني'); }
+  }
+}
+
+function step(dir) {
+  if (!state.chapters.length) return;
+  const i = state.chapters.indexOf(state.chapter);
+  const c = state.chapters[(i + dir + state.chapters.length) % state.chapters.length];
+  surahPicker.select(c);
+  chooseChapter(c);
+}
+
+$('playBtn').onclick = () => {
+  if (!state.reciter || !state.chapter) { init(); return; }
+  if (!audio.paused) { audio.pause(); setLoading(false); }
+  else if (!state.loading) play();
+};
+$('next').onclick = () => step(1);
+$('prev').onclick = () => step(-1);
+$('repeat').onclick = e => { audio.loop = !audio.loop; e.currentTarget.classList.toggle('on', audio.loop); };
+$('auto').onclick = e => { state.autoNext = !state.autoNext; e.currentTarget.classList.toggle('on', state.autoNext); };
+$('volume').oninput = e => audio.volume = e.target.value;
+const format = s => {
+  if (!isFinite(s)) return '0:00';
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = String(Math.floor(s % 60)).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+};
+audio.ontimeupdate = () => {
+  $('cur').textContent = format(audio.currentTime);
+  if (audio.duration) seek.value = audio.currentTime / audio.duration * 100;
+};
+audio.ondurationchange = () => $('dur').textContent = format(audio.duration);
+seek.oninput = () => { if (audio.duration) audio.currentTime = seek.value / 100 * audio.duration; };
+
+audio.onplay = () => setButton(true);
+audio.onwaiting = () => { setPlaying(false); setLoading(true, '⏳ جاري التحميل...'); };
+audio.onplaying = () => { setLoading(false, 'يتم التشغيل الآن...'); setPlaying(true); };
+audio.oncanplay = () => setLoading(false);
+audio.onpause = () => { setPlaying(false); setButton(false); if (audio.src && !audio.ended) $('status').textContent = 'تم الإيقاف'; };
+audio.onerror = () => { if (!audio.getAttribute('src')) return; state.loaded = ''; setPlaying(false); setButton(false); setLoading(false, '⚠ تعذر تشغيل الملف الصوتي'); };
+audio.onended = () => {
+  setPlaying(false);
+  if (state.autoNext && state.chapter !== state.chapters.at(-1)) { step(1); play(); }
+  else $('status').textContent = 'انتهت التلاوة';
+};
+
+const hideSplash = () => $('splash').classList.add('hide');
+
+async function init() {
+  reciterPicker.loading();
+  surahPicker.loading();
+  setLoading(true, '');
+  const timer = setTimeout(hideSplash, 6000); // ما نسيبش المستخدم مستني لو النت بطيء
+  try {
+    const [rec, ch] = await Promise.all([
+      getJSON(`${API}/resources/recitations?language=ar`),
+      getJSON(`${API}/chapters?language=ar`)
+    ]);
+    state.reciters = rec.recitations.map(toReciter);
+    state.chapters = ch.chapters.map(c => ({ id: c.id, title: c.name_arabic, sub: `${c.verses_count} آية` }));
+    state.reciter = state.reciters.find(r => r.id == read('reciter')) || state.reciters[0];
+    state.chapter = state.chapters.find(c => c.id == read('chapter')) || state.chapters[0];
+    reciterPicker.setItems(state.reciters, state.reciter);
+    surahPicker.setItems(state.chapters, state.chapter);
+    updateInfo();
+    setLoading(false);
+  } catch (e) {
+    setLoading(false, '⚠ تعذر تحميل البيانات، اتأكد من النت واضغط ▶');
+  }
+  clearTimeout(timer);
+  hideSplash();
+}
+init();
+</script>
+</body>
+</html>
